@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="GitLab Hub">
+  <rect x="10" y="10" width="108" height="108" rx="24" fill="#1F2430"/>
+  <g transform="translate(18, 22) scale(0.72)">
+    <path d="M64 114L86.4 45H41.6L64 114Z" fill="#E24329"/>
+    <path d="M64 114L41.6 45H10.2L64 114Z" fill="#FC6D26"/>
+    <path d="M10.2 45L3.4 66C2.8 67.9 3.5 70 5.1 71.2L64 114L10.2 45Z" fill="#FCA326"/>
+    <path d="M10.2 45H41.6L28.1 3.5C27.4 1.4 24.4 1.4 23.7 3.5L10.2 45Z" fill="#E24329"/>
+    <path d="M64 114L86.4 45H117.8L64 114Z" fill="#FC6D26"/>
+    <path d="M117.8 45L124.6 66C125.2 67.9 124.5 70 122.9 71.2L64 114L117.8 45Z" fill="#FCA326"/>
+    <path d="M117.8 45H86.4L99.9 3.5C100.6 1.4 103.6 1.4 104.3 3.5L117.8 45Z" fill="#E24329"/>
+  </g>
+</svg>

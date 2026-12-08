@@ -1,0 +1,21 @@
+{
+  "name": "gitlab-hub",
+  "displayName": "GitLab Hub",
+  "version": "0.1.0",
+  "description": "Multi-instance GitLab Hub for GitLab.com and self-hosted enterprise GitLab: visual repository explorer, one-click clone, remote project creation, Merge Requests, and CI/CD pipelines.",
+  "logo": "assets/logo.svg",
+  "author": {
+    "name": "xiaoheikejiliu",
+    "url": "https://github.com/xiaoheikejiliu"
+  },
+  "homepage": "https://github.com/xiaoheikejiliu/agy-gitlab",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xiaoheikejiliu/agy-gitlab.git"
+  },
+  "suggestedPrompts": [
+    "打开 GitLab 面板浏览并克隆仓库",
+    "查看当前 GitLab 项目的 Merge Requests 并做代码审查",
+    "检查最近失败的 GitLab CI 流水线日志并定位原因"
+  ]
+}

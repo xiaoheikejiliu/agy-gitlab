@@ -1,0 +1,44 @@
+{
+  "name": "agy-gitlab",
+  "version": "0.1.0",
+  "description": "Zero-CDP, multi-instance GitLab Hub plugin (MCP App + MCP Server + Skills) for Google Antigravity Desktop and CLI.",
+  "type": "module",
+  "author": {
+    "name": "xiaoheikejiliu",
+    "url": "https://github.com/xiaoheikejiliu"
+  },
+  "homepage": "https://github.com/xiaoheikejiliu/agy-gitlab#readme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xiaoheikejiliu/agy-gitlab.git"
+  },
+  "bugs": {
+    "url": "https://github.com/xiaoheikejiliu/agy-gitlab/issues"
+  },
+  "keywords": [
+    "antigravity",
+    "agy",
+    "gitlab",
+    "mcp",
+    "mcp-app",
+    "plugin",
+    "self-hosted"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "install:plugin": "node scripts/install.mjs install",
+    "doctor": "node scripts/install.mjs doctor",
+    "uninstall:plugin": "node scripts/install.mjs uninstall"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/ext-apps": "^1.0.0",
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "esbuild": "^0.25.0",
+    "zod": "^3.24.0"
+  }
+}

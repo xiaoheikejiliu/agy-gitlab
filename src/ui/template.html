@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitLab Hub</title>
+  <style>/*__INLINE_CSS__*/</style>
+</head>
+<body>
+  <div id="app" class="shell">
+    <header class="topbar">
+      <div class="topbar-left">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <select id="instance-select" class="select-instance" aria-label="选择 GitLab 实例"></select>
+        <span id="auth-pill" class="pill pill-muted">未连接</span>
+      </div>
+      <div class="topbar-actions">
+        <button id="btn-refresh" class="btn btn-ghost btn-icon" title="刷新仓库列表">↻</button>
+        <button id="btn-new-repo" class="btn btn-primary btn-sm">+ 新建仓库</button>
+        <button id="btn-settings" class="btn btn-ghost btn-sm">实例与设置</button>
+      </div>
+    </header>
+
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+    <!-- Main Repositories View -->
+    <main id="view-repos" class="view">
+      <section class="toolbar">
+        <input id="search-input" class="input search-input" type="search" placeholder="搜索仓库名称或路径…" />
+        <select id="group-select" class="select-group" aria-label="按群组筛选">
+          <option value="">全部群组</option>
+        </select>
+        <label class="check-inline" title="仅显示当前账号参与的项目">
+          <input id="membership-check" type="checkbox" checked />
+          <span>仅我参与</span>
+        </label>
+      </section>
+
+      <div id="auth-banner" class="banner banner-warn hidden">
+        <div>
+          <strong id="auth-banner-title">当前实例尚未配置有效凭据</strong>
+          <p id="auth-banner-desc">请在「实例与设置」中选择本机 git-credential（零令牌落盘）或填入 Personal Access Token（优先存系统钥匙串）。</p>
+        </div>
+        <button id="btn-banner-settings" class="btn btn-sm btn-secondary">去配置</button>
+      </div>
+
+      <section id="recent-clones-bar" class="recent-bar hidden">
+        <div class="section-head">
+          <span>最近克隆</span>
+          <span id="clone-dir-hint" class="muted"></span>
+        </div>
+        <div id="recent-clones-list" class="recent-chips"></div>
+      </section>
+
+      <section id="repo-list" class="repo-grid" aria-live="polite"></section>
+
+      <div id="pagination-bar" class="pagination hidden">
+        <button id="btn-prev-page" class="btn btn-ghost btn-sm">上一页</button>
+        <span id="page-label" class="muted">第 1 页</span>
+        <button id="btn-next-page" class="btn btn-ghost btn-sm">下一页</button>
+      </div>
+    </main>
+
+    <!-- Repository Detail View (MR & CI Pipelines) -->
+    <section id="view-detail" class="view hidden">
+      <div class="subbar">
+        <button id="btn-back-repos" class="btn btn-ghost btn-sm">← 返回仓库</button>
+        <div class="detail-title-wrap">
+          <h2 id="detail-repo-name" class="detail-title"></h2>
+          <span id="detail-repo-meta" class="muted"></span>
+        </div>
+        <div class="detail-quick-actions">
+          <button id="btn-detail-clone" class="btn btn-primary btn-sm">克隆</button>
+          <button id="btn-detail-web" class="btn btn-ghost btn-sm">网页</button>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-tab="mrs">Merge Requests</button>
+        <button class="tab" data-tab="pipelines">CI Pipelines</button>
+      </div>
+
+      <div id="tab-mrs" class="tab-panel">
+        <div class="toolbar compact">
+          <select id="mr-state-select" class="input select-sm">
+            <option value="opened">Open</option>
+            <option value="merged">Merged</option>
+            <option value="closed">Closed</option>
+            <option value="all">全部</option>
+          </select>
+          <button id="btn-open-create-mr" class="btn btn-secondary btn-sm">+ 创建 MR</button>
+          <button id="btn-refresh-mrs" class="btn btn-ghost btn-sm">刷新</button>
+        </div>
+        <div id="mr-list" class="stack-list"></div>
+      </div>
+
+      <div id="tab-pipelines" class="tab-panel hidden">
+        <div class="toolbar compact">
+          <input id="trigger-ref-input" class="input input-sm" type="text" placeholder="分支或标签（默认主分支）" />
+          <button id="btn-trigger-pipeline" class="btn btn-secondary btn-sm">触发流水线</button>
+          <button id="btn-refresh-pipelines" class="btn btn-ghost btn-sm">刷新</button>
+        </div>
+        <div id="pipeline-list" class="stack-list"></div>
+      </div>
+    </section>
+
+    <!-- Instances & Settings View -->
+    <section id="view-settings" class="view hidden">
+      <div class="subbar">
+        <button id="btn-back-from-settings" class="btn btn-ghost btn-sm">← 返回</button>
+        <h2 class="detail-title">实例与设置</h2>
+        <button id="btn-add-instance" class="btn btn-primary btn-sm">+ 添加企业 GitLab</button>
+      </div>
+
+      <div class="card">
+        <h3 class="card-title">全局克隆目录</h3>
+        <div class="form-row-inline">
+          <input id="input-default-clone-dir" class="input" type="text" placeholder="~/Projects" />
+          <button id="btn-save-global" class="btn btn-secondary btn-sm">保存</button>
+        </div>
+        <p class="hint">一键克隆仓库时的默认父目录，克隆后可直接复制路径或在 Finder 中定位以打开项目。</p>
+      </div>
+
+      <div class="section-head"><span>已配置的 GitLab 实例</span></div>
+      <div id="instances-list" class="stack-list"></div>
+
+      <form id="instance-form" class="card hidden">
+        <div class="section-head">
+          <strong id="instance-form-title">添加企业自建 GitLab 实例</strong>
+          <button type="button" id="btn-cancel-instance" class="btn btn-ghost btn-sm">取消</button>
+        </div>
+        <input type="hidden" id="inst-id" />
+
+        <label class="field">
+          <span>实例名称</span>
+          <input id="inst-name" class="input" type="text" required placeholder="例如：公司内网 GitLab" />
+        </label>
+
+        <label class="field">
+          <span>GitLab 地址 (Base URL)</span>
+          <input id="inst-url" class="input" type="url" required placeholder="https://gitlab.example.com" />
+        </label>
+
+        <div class="grid-2">
+          <label class="field">
+            <span>鉴权模式</span>
+            <select id="inst-auth-mode" class="input">
+              <option value="git-credential">本机 git-credential（零令牌落盘）</option>
+              <option value="pat">面板填入 PAT（优先系统钥匙串）</option>
+            </select>
+          </label>
+          <label class="field" id="wrap-token-storage">
+            <span>PAT 存储介质</span>
+            <select id="inst-token-storage" class="input">
+              <option value="auto">自动（优先钥匙串，回退 0600 文件）</option>
+              <option value="keychain">仅系统钥匙串</option>
+              <option value="file">本地 0600 私有文件</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="field" id="wrap-pat-input">
+          <span>Personal Access Token（建议勾选 api / read_api 权限）</span>
+          <input id="inst-token" class="input" type="password" autocomplete="off" placeholder="留空则保持已有令牌不变" />
+          <small id="inst-token-hint" class="hint">令牌仅由本地 MCP 服务端使用，绝不发送给 AI 模型。</small>
+        </label>
+
+        <div class="grid-3">
+          <label class="field">
+            <span>网络代理策略</span>
+            <select id="inst-proxy-mode" class="input">
+              <option value="system">跟随系统代理</option>
+              <option value="direct">直连绕过代理（内网推荐）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>默认克隆协议</span>
+            <select id="inst-protocol" class="input">
+              <option value="https">HTTPS</option>
+              <option value="ssh">SSH</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>SSH 端口</span>
+            <input id="inst-ssh-port" class="input" type="number" min="1" max="65535" value="22" />
+          </label>
+        </div>
+
+        <label class="field">
+          <span>自定义 CA 证书路径（可选，用于企业内网私有 CA）</span>
+          <input id="inst-ca-path" class="input" type="text" placeholder="/path/to/company-ca.pem 或 ~/certs/ca.pem" />
+        </label>
+
+        <label class="check-block warn-box">
+          <input id="inst-insecure-tls" type="checkbox" />
+          <span>跳过 TLS 证书校验（仅限内网自签名测试，不推荐生产启用；仅作用于此实例请求）</span>
+        </label>
+
+        <label class="check-inline">
+          <input id="inst-default" type="checkbox" />
+          <span>设为默认实例</span>
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary btn-sm">保存实例</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Modal: Clone Repository -->
+    <div id="modal-clone" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="clone-modal-title">
+      <div class="modal">
+        <div class="modal-head">
+          <h3 id="clone-modal-title">克隆仓库到本地</h3>
+          <button type="button" class="btn btn-ghost btn-icon" data-close-modal="modal-clone">✕</button>
+        </div>
+        <form id="clone-form" class="modal-body">
+          <p id="clone-repo-label" class="mono muted"></p>
+          <div class="grid-2">
+            <label class="field">
+              <span>克隆协议</span>
+              <select id="clone-protocol" class="input">
+                <option value="ssh">SSH</option>
+                <option value="https">HTTPS</option>
+              </select>
+            </label>
+            <label class="field">
+              <span>指定分支（可选）</span>
+              <input id="clone-branch" class="input" type="text" placeholder="留空使用默认分支" />
+            </label>
+          </div>
+          <label class="field">
+            <span>本地父目录</span>
+            <input id="clone-parent-dir" class="input" type="text" required />
+          </label>
+          <label class="field">
+            <span>文件夹名称</span>
+            <input id="clone-folder-name" class="input" type="text" required />
+          </label>
+          <div class="preview-box">
+            <span class="muted">克隆地址预览：</span>
+            <code id="clone-url-preview" class="mono"></code>
+          </div>
+          <div id="clone-result-box" class="banner banner-success hidden">
+            <div>
+              <strong>克隆完成！</strong>
+              <p id="clone-result-path" class="mono"></p>
+              <p class="hint">在 Antigravity 左侧点击「打开文件夹」或将目录拖入侧栏即可作为项目打开。</p>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="btn-clone-reveal" class="btn btn-secondary btn-sm">在 Finder 显示</button>
+              <button type="button" id="btn-clone-copy" class="btn btn-ghost btn-sm">复制路径</button>
+            </div>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-clone">关闭</button>
+            <button type="submit" id="btn-clone-submit" class="btn btn-primary btn-sm">开始克隆</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Create Remote Repository -->
+    <div id="modal-create-repo" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="create-repo-title">
+      <div class="modal">
+        <div class="modal-head">
+          <h3 id="create-repo-title">在远程 GitLab 新建仓库</h3>
+          <button type="button" class="btn btn-ghost btn-icon" data-close-modal="modal-create-repo">✕</button>
+        </div>
+        <form id="create-repo-form" class="modal-body">
+          <label class="field">
+            <span>目标群组 / 命名空间</span>
+            <select id="create-repo-namespace" class="input"></select>
+          </label>
+          <div class="grid-2">
+            <label class="field">
+              <span>仓库名称</span>
+              <input id="create-repo-name" class="input" type="text" required placeholder="例如：my-service" />
+            </label>
+            <label class="field">
+              <span>路径 Slug（可选）</span>
+              <input id="create-repo-path" class="input" type="text" placeholder="留空与名称一致" />
+            </label>
+          </div>
+          <label class="field">
+            <span>可见性</span>
+            <select id="create-repo-visibility" class="input">
+              <option value="private">Private（私有，推荐）</option>
+              <option value="internal">Internal（内部可见）</option>
+              <option value="public">Public（公开）</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>描述（可选）</span>
+            <textarea id="create-repo-desc" class="input" rows="2" placeholder="简述项目用途"></textarea>
+          </label>
+          <div class="check-row">
+            <label class="check-inline">
+              <input id="create-repo-readme" type="checkbox" checked />
+              <span>初始化 README</span>
+            </label>
+            <label class="check-inline">
+              <input id="create-repo-and-clone" type="checkbox" checked />
+              <span>创建后立即克隆到默认目录</span>
+            </label>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-create-repo">取消</button>
+            <button type="submit" id="btn-create-repo-submit" class="btn btn-primary btn-sm">创建仓库</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Modal: Create Merge Request -->
+    <div id="modal-create-mr" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="create-mr-title">
+      <div class="modal">
+        <div class="modal-head">
+          <h3 id="create-mr-title">创建 Merge Request</h3>
+          <button type="button" class="btn btn-ghost btn-icon" data-close-modal="modal-create-mr">✕</button>
+        </div>
+        <form id="create-mr-form" class="modal-body">
+          <div class="grid-2">
+            <label class="field">
+              <span>源分支 (Source)</span>
+              <input id="mr-source" class="input" type="text" required placeholder="feat/my-change" />
+            </label>
+            <label class="field">
+              <span>目标分支 (Target)</span>
+              <input id="mr-target" class="input" type="text" required placeholder="main" />
+            </label>
+          </div>
+          <label class="field">
+            <span>标题</span>
+            <input id="mr-title" class="input" type="text" required placeholder="简要说明改动" />
+          </label>
+          <label class="field">
+            <span>描述（可选）</span>
+            <textarea id="mr-desc" class="input" rows="3" placeholder="背景、改动内容与验证步骤"></textarea>
+          </label>
+          <div class="check-row">
+            <label class="check-inline">
+              <input id="mr-draft" type="checkbox" />
+              <span>标记为 Draft</span>
+            </label>
+            <label class="check-inline">
+              <input id="mr-remove-source" type="checkbox" />
+              <span>合并后删除源分支</span>
+            </label>
+          </div>
+          <div class="modal-foot">
+            <button type="button" class="btn btn-ghost btn-sm" data-close-modal="modal-create-mr">取消</button>
+            <button type="submit" id="btn-create-mr-submit" class="btn btn-primary btn-sm">提交 MR</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <script>/*__INLINE_JS__*/</script>
+</body>
+</html>
